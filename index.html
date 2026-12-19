@@ -152,6 +152,7 @@ $("submit").onclick=()=>{
  $("submit").disabled=true;
  $("status").textContent="Sending attendance record...";
  $("sendForm").submit();
+      };
  
 window.addEventListener("message", function(event) {
   const frame = $("submitFrame");
