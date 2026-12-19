@@ -157,7 +157,7 @@ $("submit").onclick=()=>{
 window.addEventListener("message", function(event) {
   const frame = $("submitFrame");
 
-  if (!frame || event.source !== frame.contentWindow) return;
+if (!frame) return;
 
   const data = event.data;
 
