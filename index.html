@@ -152,11 +152,31 @@ $("submit").onclick=()=>{
  $("submit").disabled=true;
  $("status").textContent="Sending attendance record...";
  $("sendForm").submit();
- setTimeout(()=>{
-  $("status").textContent="Submission sent. Please allow time for processing and verify the attendance record.";
-  $("submit").disabled=false;
- },4000);
-};
+ 
+window.addEventListener("message", function(event) {
+  const frame = $("submitFrame");
+
+  if (!frame || event.source !== frame.contentWindow) return;
+
+  const data = event.data;
+
+  if (!data || data.type !== "SHORELINE_ATTENDANCE_RESULT") return;
+
+  const result = data.result || {};
+
+  if (result.success) {
+    $("status").textContent =
+      "Attendance recorded successfully! " +
+      "Reference: " + result.reference +
+      " | " + result.timestamp;
+  } else {
+    $("status").textContent =
+      result.message || "Attendance submission failed. Please try again.";
+  }
+
+  $("submit").disabled = false;
+});
+
 </script>
 </body>
 </html>
