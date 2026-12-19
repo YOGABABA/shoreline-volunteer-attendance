@@ -20,7 +20,6 @@ video{width:100%;border-radius:10px;background:#111;margin-top:10px}
 <h2>Shoreline Euphoria</h2>
 <p>Volunteer Attendance</p>
 
-<input id="vid" placeholder="Volunteer ID" required>
 <input id="name" placeholder="Full name" required>
 <input id="phone" placeholder="Phone number" required>
 
@@ -127,8 +126,7 @@ $("gpsButton").onclick=()=>{
 
 $("submit").onclick=()=>{
  const p={
-  volunteerId:$("vid").value.trim(),
-  fullName:$("name").value.trim(),
+    fullName:$("name").value.trim(),
   phone:$("phone").value.trim(),
   action:$("action").value,
   duty:$("duty").value.trim(),
@@ -141,7 +139,7 @@ $("submit").onclick=()=>{
   deviceTimestamp:new Date().toISOString(),
   notes:$("notes").value.trim()
  };
- if(!p.volunteerId||!p.fullName||!p.phone||!p.action||
+ if(!p.fullName||!p.phone||!p.action||
     !p.duty||!p.workArea||!p.supervisor){
   $("status").textContent="Please complete all required fields.";
   return;
