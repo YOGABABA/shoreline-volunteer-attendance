@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shoreline Euphoria Attendance</title>
+<style>
+body{font-family:Arial;background:#f2f5f3;margin:0;padding:16px}
+main{max-width:550px;margin:auto;background:white;padding:20px;border-radius:14px}
+h2{color:#176b4b}
+input,select,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{background:#176b4b;color:white;border:0;font-weight:bold}
+video{width:100%;border-radius:10px;background:#111;margin-top:10px}
+#preview{width:100%;display:none;border-radius:10px}
+.note{font-size:13px;color:#555}
+</style>
+</head>
+<body>
+<main>
+<h2>Shoreline Euphoria</h2>
+<p>Volunteer Attendance</p>
+
+<input id="vid" placeholder="Volunteer ID" required>
+<input id="name" placeholder="Full name" required>
+<input id="phone" placeholder="Phone number" required>
+
+<select id="action">
+<option value="">Select attendance action</option>
+<option>SIGN IN</option>
+<option>SIGN OUT</option>
+</select>
+
+<input id="duty" placeholder="Assigned duty">
+<input id="area" placeholder="Work area">
+<input id="supervisor" placeholder="Supervisor">
+
+<h3>Live photograph</h3>
+<video id="video" autoplay playsinline muted></video>
+<canvas id="canvas" hidden></canvas>
+<img id="preview">
+<button type="button" id="open">OPEN CAMERA</button>
+<button type="button" id="capture">TAKE PHOTO</button>
+<button type="button" id="retake">RETAKE PHOTO</button>
+<p class="note" id="cameraStatus">Camera not started.</p>
+
+<h3>Venue GPS location</h3>
+<button type="button" id="gpsButton">CAPTURE GPS</button>
+<p class="note" id="gpsStatus">Location not captured.</p>
+
+<input id="notes" placeholder="Notes (optional)">
+<label class="note"><input type="checkbox" id="confirm" style="width:auto">
+I confirm I am physically at the venue and the details are correct.</label>
+
+<button type="button" id="submit">SUBMIT ATTENDANCE</button>
+<p id="status" class="note"></p>
+
+<iframe name="submitFrame" id="submitFrame" style="display:none"></iframe>
+<form id="sendForm" method="POST" target="submitFrame"
+      action="PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE">
+<input type="hidden" name="payload" id="payload">
+</form>
+</main>
+
+<script>
+let stream=null, photoData="", gps=null;
+const $=id=>document.getElementById(id);
+
+async function openCamera(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)
+   throw new Error("Camera API unavailable. Open this website using its HTTPS GitHub Pages address.");
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:"user"}},audio:false
+  });
+  $("video").srcObject=stream;
+  await $("video").play();
+  $("cameraStatus").textContent="Camera is ready. Take your photograph.";
+ }catch(e){
+  $("cameraStatus").textContent="Camera error: "+e.name+" – "+e.message;
+ }
+}
+function stopCamera(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=null;
+}
+$("open").onclick=openCamera;
+
+$("capture").onclick=()=>{
+ const v=$("video");
+ if(!stream || !v.videoWidth){
+  $("cameraStatus").textContent="Open the camera first.";
+  return;
+ }
+ const c=$("canvas");
+ const scale=Math.min(1,1280/v.videoWidth);
+ c.width=Math.round(v.videoWidth*scale);
+ c.height=Math.round(v.videoHeight*scale);
+ c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+ photoData=c.toDataURL("image/jpeg",0.78);
+ $("preview").src=photoData;
+ $("preview").style.display="block";
+ v.style.display="none";
+ stopCamera();
+ $("cameraStatus").textContent="Photograph captured.";
+};
+$("retake").onclick=()=>{
+ $("preview").style.display="none";
+ $("video").style.display="block";
+ photoData="";
+ openCamera();
+};
+
+$("gpsButton").onclick=()=>{
+ if(!navigator.geolocation){
+  $("gpsStatus").textContent="GPS is unavailable in this browser.";
+  return;
+ }
+ $("gpsStatus").textContent="Getting location...";
+ navigator.geolocation.getCurrentPosition(pos=>{
+  gps={latitude:pos.coords.latitude,longitude:pos.coords.longitude,
+       accuracy:pos.coords.accuracy};
+  $("gpsStatus").textContent="GPS captured. Accuracy: "+Math.round(gps.accuracy)+"m";
+ },err=>{
+  $("gpsStatus").textContent="GPS error: "+err.message;
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+
+$("submit").onclick=()=>{
+ const p={
+  volunteerId:$("vid").value.trim(),
+  fullName:$("name").value.trim(),
+  phone:$("phone").value.trim(),
+  action:$("action").value,
+  duty:$("duty").value.trim(),
+  workArea:$("area").value.trim(),
+  supervisor:$("supervisor").value.trim(),
+  photoData,
+  latitude:gps?.latitude,
+  longitude:gps?.longitude,
+  accuracy:gps?.accuracy,
+  deviceTimestamp:new Date().toISOString(),
+  notes:$("notes").value.trim()
+ };
+ if(!p.volunteerId||!p.fullName||!p.phone||!p.action||
+    !p.duty||!p.workArea||!p.supervisor){
+  $("status").textContent="Please complete all required fields.";
+  return;
+ }
+ if(!photoData){$("status").textContent="A fresh camera photograph is required.";return;}
+ if(!gps){$("status").textContent="Capture your GPS location first.";return;}
+ if(!$("confirm").checked){$("status").textContent="Please confirm the attendance details.";return;}
+
+ $("payload").value=JSON.stringify(p);
+ $("submit").disabled=true;
+ $("status").textContent="Sending attendance record...";
+ $("sendForm").submit();
+ setTimeout(()=>{
+  $("status").textContent="Submission sent. Please allow time for processing and verify the attendance record.";
+  $("submit").disabled=false;
+ },4000);
+};
+</script>
+</body>
+</html>
